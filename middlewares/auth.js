@@ -1,3 +1,4 @@
+const { TokenExpiredError } = require("jsonwebtoken");
 const {getUser} = require("../services/auth")
 // const restrictToLoggedinUserOnly = async(req, res, next) =>{
 //      console.log(req.cookie)
@@ -12,25 +13,56 @@ const {getUser} = require("../services/auth")
 //     req.user = user
 //     next()
 // }
-async function restrictToLoggedinUserOnly(req, res, next){
-    const userUid = req.cookies?.uid;
+function checkForAuthentication(req, res, next){
+    const tokenCookie = req.cookies?.token
+    req.user = null;
 
-    if(!userUid) return res.redirect('/login');
-    const user = getUser(userUid);
-
-if(!userUid) return res.redirect('/login');
-    req.user = user;
-next()
+    if(!tokenCookie)
+        return next()
+    
+    const token = tokenCookie
+   const user =  getUser(token)
+   req.user = user;
+   return next()
 }
 
-async function checkAuth(req, res, next){
-     const userUid = req.cookies?.uid;
-    const user = getUser(userUid);
-    req.user = user;
-next()
+function restrictTo(roles){
+   return function(req, res, next){
+    if(!req.user)
+        return res.redirect('/login')
+    if(!roles.includes(req.user.role)) return res.end("UnAuthorized")
+        return next()
+   }
 }
+
 
 module.exports = {
-    restrictToLoggedinUserOnly,
-    checkAuth
+    checkForAuthentication,
+    restrictTo
 }
+
+// async function restrictToLoggedinUserOnly(req, res, next){
+//     const userUid = req.headers['Authorization'];
+    
+
+//     if(!userUid) return res.redirect('/login');
+//     const token = userUid.split('Bearer ')[1]
+//     const user = getUser(token);
+
+// if(!userUid) return res.redirect('/login');
+//     req.user = user;
+// next()
+// }
+
+// async function checkAuth(req, res, next){
+//     const userUid = req.headers['authorization'];
+//     const token = userUid.split('Bearer ')[1]
+
+
+//     const user = getUser(token)
+//     req.user = user;
+// next()
+// }
+
+//  restrictToLoggedinUserOnly,
+//     checkAuth
